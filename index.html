@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SousCheff — Use up your groceries before they go bad</title>
+  <meta
+    name="description"
+    content="SousCheff helps you see what's in your fridge and pantry, notice what's about to go bad, and get meal ideas that use it up first. Waitlist stage — join the founding table."
+  />
+
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+  <link
+    href="https://api.fontshare.com/v2/css?f[]=boska@400,500,700&f[]=satoshi@400,500,700,900&display=swap"
+    rel="stylesheet"
+  >
+
+  <style>
+    :root {
+      /* Surfaces — warm cream paper */
+      --paper: #faf5ec;
+      --cream: #f1e7d6;
+      --cream-soft: #f6efe2;
+      --card: #fdfaf3;
+
+      /* Editorial dark-brown ink */
+      --ink: #2b2118;
+      --ink-soft: #5b4d3f;
+      --ink-mute: #8c7d6b;
+
+      /* Hairlines */
+      --line: #e4d8c2;
+      --line-soft: #ece2d0;
+
+      /* Burnt-orange accent — used sparingly */
+      --accent: #c2552a;
+      --accent-deep: #a3431d;
+      --accent-soft: #f3e1d2;
+
+      /* Earthy semantic tones for the food preview */
+      --ochre: #a87a26;
+      --ochre-soft: #f0e4c8;
+      --olive: #5e6a3b;
+      --olive-soft: #e6e9d6;
+      --terra: #b34a2c;
+      --terra-soft: #f4ddd2;
+
+      --serif: "Boska", "Fraunces", Georgia, "Times New Roman", serif;
+      --sans: "Satoshi", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+      --maxw: 1180px;
+      --radius: 16px;
+      --radius-lg: 24px;
+      --shadow: 0 1px 2px rgba(43,33,24,0.05), 0 14px 40px -18px rgba(43,33,24,0.16);
+      --shadow-lg: 0 1px 2px rgba(43,33,24,0.06), 0 34px 64px -28px rgba(43,33,24,0.26);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      background-image:
+        radial-gradient(1100px 620px at 90% -180px, rgba(194,85,42,0.06), transparent 62%);
+      background-repeat: no-repeat;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+    button, input { font: inherit; color: inherit; }
+
+    .container { width: min(100% - 2rem, var(--maxw)); margin: 0 auto; }
+
+    .ital { font-style: italic; }
+
+    .skip-link {
+      position: absolute;
+      left: -999px;
+      top: 1rem;
+      background: var(--card);
+      padding: .75rem 1rem;
+      border-radius: 999px;
+      z-index: 200;
+    }
+    .skip-link:focus { left: 1rem; }
+
+    /* ---------- Nav ---------- */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(16px);
+      background: rgba(250, 245, 236, 0.82);
+      border-bottom: 1px solid rgba(228, 216, 194, 0.7);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 0;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: radial-gradient(circle at 32% 28%, #e0814f, var(--accent) 56%, var(--accent-deep) 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.32);
+      position: relative;
+    }
+    .brand-mark::before {
+      content: "";
+      position: absolute;
+      inset: 9px 10px 9px 10px;
+      border-radius: 999px 999px 999px 3px;
+      background: rgba(253, 250, 243, 0.94);
+      transform: rotate(-18deg);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      color: var(--ink-soft);
+      font-size: 15px;
+      font-weight: 500;
+    }
+    .nav-links a:hover { color: var(--ink); }
+
+    .nav-actions { display: flex; gap: 12px; align-items: center; }
+
+    .btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 13px 20px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform .18s ease, background .18s ease, box-shadow .18s ease, color .18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 12px 26px -10px rgba(194, 85, 42, .55);
+    }
+    .btn-primary:hover { background: var(--accent-deep); }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,.5); }
+
+    /* ---------- Hero ---------- */
+    .hero { padding: 78px 0 36px; }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.04fr .96fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .pill-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(194,85,42,.2);
+      background: rgba(243,225,210,.6);
+      color: var(--accent-deep);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 22px;
+    }
+    .pill-status::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 5px rgba(194,85,42,.14);
+    }
+
+    h1 {
+      font-family: var(--serif);
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      line-height: 1.02;
+      font-size: clamp(46px, 7vw, 82px);
+      max-width: 13ch;
+    }
+
+    .lede {
+      margin-top: 24px;
+      font-size: 19px;
+      color: var(--ink-soft);
+      max-width: 56ch;
+    }
+
+    .persona-block {
+      margin-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .chip {
+      padding: 9px 13px;
+      border-radius: 999px;
+      background: var(--cream-soft);
+      border: 1px solid var(--line-soft);
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .signup {
+      margin-top: 30px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 16px;
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .signup-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+    }
+
+    .signup input {
+      width: 100%;
+      border: 1px solid var(--line-soft);
+      background: var(--paper);
+      border-radius: 13px;
+      padding: 16px;
+      outline: none;
+    }
+    .signup input::placeholder { color: var(--ink-mute); }
+    .signup input:focus {
+      border-color: rgba(194,85,42,.4);
+      box-shadow: 0 0 0 4px rgba(194,85,42,.1);
+    }
+    .signup input.invalid {
+      border-color: rgba(179,74,44,.55);
+      box-shadow: 0 0 0 4px rgba(179,74,44,.1);
+    }
+
+    .signup-note {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--ink-mute);
+    }
+    .signup-note a {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .signup-feedback {
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      min-height: 1px;
+    }
+    .signup-feedback.ok { color: var(--accent-deep); }
+    .signup-feedback.err { color: var(--terra); }
+
+    .signup.is-success .signup-row { display: none; }
+    .signup.is-success .signup-note { display: none; }
+
+    .hero-meta {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      color: var(--ink-mute);
+      font-size: 14px;
+    }
+    .hero-meta span { display: inline-flex; align-items: center; gap: 8px; }
+    .hero-meta span::before {
+      content: "";
+      width: 5px; height: 5px;
+      border-radius: 999px;
+      background: var(--accent);
+      opacity: .65;
+    }
+
+    /* ---------- Hero visual (product preview) ---------- */
+    .hero-visual {
+      position: relative;
+      min-height: 600px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .visual-orb {
+      position: absolute;
+      width: 78%;
+      aspect-ratio: 1;
+      background: radial-gradient(circle at 50% 45%, rgba(194,85,42,.12), rgba(194,85,42,0) 66%);
+      filter: blur(10px);
+      z-index: 0;
+    }
+
+    .phone {
+      position: relative;
+      z-index: 2;
+      width: min(404px, 100%);
+      background: linear-gradient(180deg, #fffdf8 0%, #f6efe2 100%);
+      border: 1px solid var(--line);
+      border-radius: 34px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .phone-top { padding: 12px 18px 0; display: flex; justify-content: center; }
+    .phone-notch { width: 116px; height: 22px; border-radius: 0 0 16px 16px; background: #241b13; }
+
+    .app-screen { padding: 18px; }
+
+    .screen-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .eyebrow {
+      color: var(--ink-mute);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-weight: 700;
+    }
+
+    .screen-title {
+      margin-top: 6px;
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 28px;
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+    }
+
+    .streak {
+      background: var(--accent-soft);
+      color: var(--accent-deep);
+      border: 1px solid rgba(194,85,42,.18);
+      border-radius: 16px;
+      padding: 10px 12px;
+      min-width: 100px;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.3;
+    }
+    .streak strong {
+      display: block;
+      font-size: 22px;
+      line-height: 1;
+      font-family: var(--serif);
+    }
+
+    .camera-card, .summary-card, .recipe-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .camera-card { border-radius: 22px; padding: 14px; margin-bottom: 14px; }
+
+    .camera-window {
+      border-radius: 18px;
+      background:
+        linear-gradient(180deg, rgba(194,85,42,.07), rgba(241,231,214,.5)),
+        repeating-linear-gradient(90deg,
+          rgba(255,255,255,.45) 0, rgba(255,255,255,.45) 26px,
+          rgba(236,226,208,.4) 26px, rgba(236,226,208,.4) 52px);
+      min-height: 216px;
+      position: relative;
+      overflow: hidden;
+      padding: 18px;
+    }
+
+    .shelf {
+      position: absolute; left: 16px; right: 16px; height: 8px;
+      background: rgba(43,33,24,.08);
+      border-radius: 999px;
+    }
+    .shelf.one { top: 62px; } .shelf.two { top: 126px; } .shelf.three { top: 190px; }
+
+    .food-dot {
+      position: absolute;
+      border-radius: 13px;
+      background: #fff;
+      border: 1px solid rgba(43,33,24,.08);
+      box-shadow: 0 8px 18px rgba(43,33,24,.08);
+    }
+    .f1 { width: 56px; height: 72px; top: 24px; left: 24px; background: #ecc66a; }
+    .f2 { width: 46px; height: 60px; top: 32px; left: 96px; background: #d6deb4; }
+    .f3 { width: 62px; height: 60px; top: 86px; left: 212px; background: #eab9a0; }
+    .f4 { width: 42px; height: 56px; top: 144px; left: 62px; background: #dde2c8; }
+    .f5 { width: 54px; height: 64px; top: 144px; left: 128px; background: #edd49a; }
+
+    .scan-tag {
+      position: absolute;
+      padding: 7px 10px;
+      border-radius: 11px;
+      background: rgba(253,250,243,.94);
+      border: 1px solid var(--line);
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 700;
+      backdrop-filter: blur(6px);
+      max-width: 62%;
+    }
+    .t1 { top: 16px; right: 16px; }
+    .t2 { bottom: 16px; left: 16px; }
+    .t3 { top: 100px; right: 26px; color: var(--terra); }
+
+    .camera-caption {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--ink-mute);
+      font-size: 12.5px;
+    }
+
+    .summary-card { border-radius: 20px; padding: 16px; margin-bottom: 14px; }
+
+    .summary-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .summary-top strong { display: block; color: var(--ink); font-size: 15px; }
+    .summary-top span { color: var(--ink-mute); font-size: 13px; }
+
+    .tag-soft {
+      background: var(--cream);
+      color: var(--ink-soft);
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .risk-list { display: grid; gap: 10px; }
+
+    .risk-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--paper);
+      border: 1px solid var(--line-soft);
+    }
+    .risk-item .left strong { display: block; font-size: 14px; color: var(--ink); }
+    .risk-item .left span { color: var(--ink-mute); font-size: 12px; }
+
+    .risk-badge {
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .03em;
+      text-transform: uppercase;
+    }
+    .risk-high { background: var(--terra-soft); color: var(--terra); }
+    .risk-med  { background: var(--ochre-soft); color: #8a6516; }
+    .risk-good { background: var(--olive-soft); color: var(--olive); }
+
+    .recipe-card { border-radius: 20px; padding: 16px; }
+    .recipe-card h3 { font-family: var(--serif); font-weight: 500; font-size: 18px; margin-bottom: 10px; }
+
+    .recipe-pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .recipe-pill {
+      font-size: 12px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: var(--paper);
+      border: 1px solid var(--line-soft);
+      color: var(--ink-soft);
+      font-weight: 700;
+    }
+
+    .recipe-main {
+      background: var(--cream-soft);
+      border-radius: 16px;
+      border: 1px solid var(--line-soft);
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+    .recipe-main strong { display: block; font-size: 15px; }
+    .recipe-main span { font-size: 13px; color: var(--ink-mute); }
+
+    .recipe-time {
+      background: var(--accent-soft);
+      color: var(--accent-deep);
+      padding: 8px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    /* ---------- Generic sections ---------- */
+    .section { padding: 88px 0; }
+    .section-divider { border-top: 1px solid var(--line-soft); }
+
+    .section-head {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 24px;
+      align-items: end;
+      margin-bottom: 36px;
+    }
+
+    .section-kicker {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: clamp(32px, 4.6vw, 50px);
+      line-height: 1.04;
+      letter-spacing: -0.025em;
+      max-width: 16ch;
+    }
+
+    .section-copy {
+      color: var(--ink-soft);
+      max-width: 60ch;
+      margin-top: 16px;
+      font-size: 18px;
+    }
+
+    .mini-proof {
+      color: var(--ink-mute);
+      font-size: 14px;
+      border: 1px solid var(--line);
+      background: var(--cream-soft);
+      border-radius: 999px;
+      padding: 10px 16px;
+      white-space: nowrap;
+    }
+
+    .steps-grid, .features-grid, .faq-grid {
+      display: grid;
+      gap: 18px;
+    }
+
+    .steps-grid { grid-template-columns: repeat(3, 1fr); }
+
+    .mini-card {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 26px;
+      background: var(--card);
+    }
+    .mini-card .step-num {
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .mini-card h3 {
+      font-family: var(--serif);
+      font-weight: 500;
+      margin-top: 14px;
+      font-size: 26px;
+      letter-spacing: -0.02em;
+    }
+    .mini-card p { margin-top: 12px; color: var(--ink-soft); }
+
+    .mini-visual {
+      margin-top: 24px;
+      height: 156px;
+      border-radius: 16px;
+      background: var(--cream-soft);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* UI Art for Mini Visuals */
+    .ui-viewfinder {
+      width: 56px; height: 56px; position: relative;
+    }
+    .ui-viewfinder::before, .ui-viewfinder::after,
+    .ui-viewfinder-tr, .ui-viewfinder-bl {
+      content: ""; position: absolute; width: 16px; height: 16px;
+      border-color: var(--accent); border-style: solid;
+    }
+    .ui-viewfinder::before { top: 0; left: 0; border-width: 2px 0 0 2px; border-top-left-radius: 8px; }
+    .ui-viewfinder::after { bottom: 0; right: 0; border-width: 0 2px 2px 0; border-bottom-right-radius: 8px; }
+    .ui-viewfinder-tr { top: 0; right: 0; border-width: 2px 2px 0 0; border-top-right-radius: 8px; }
+    .ui-viewfinder-bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; border-bottom-left-radius: 8px; }
+
+    .ui-pill {
+      width: 75%; padding: 10px 14px; border-radius: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 600; background: var(--paper);
+      box-shadow: var(--shadow); border: 1px solid var(--line-soft);
+      color: var(--ink);
+    }
+    .ui-pill span { font-weight: 500; color: var(--ink-mute); font-size: 12px; }
+    .ui-pill.risk-high { border-left: 3px solid var(--terra); }
+    .ui-pill.risk-med { border-left: 3px solid var(--ochre); }
+
+    .ui-recipe {
+      width: 75%; background: var(--paper); border-radius: 12px;
+      padding: 16px; box-shadow: var(--shadow); border: 1px solid var(--line-soft);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .ui-recipe-title { height: 10px; width: 50%; background: var(--line); border-radius: 5px; }
+    .ui-recipe-lines { display: flex; flex-direction: column; gap: 8px; }
+    .ui-recipe-line { height: 6px; background: var(--line-soft); border-radius: 3px; }
+    .ui-recipe-line:nth-child(1) { width: 100%; }
+    .ui-recipe-line:nth-child(2) { width: 70%; }
+
+    /* ---------- Two-up feature cards ---------- */
+    .features-grid { grid-template-columns: 1fr 1fr; align-items: start; gap: 24px; }
+
+    .feature-card, .story-card {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 36px 32px;
+      background: var(--card);
+    }
+    .feature-card h3, .story-card h3 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 27px;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .feature-card p, .story-card p, .roadmap-section p { margin-top: 16px; color: var(--ink-soft); max-width: 46ch; }
+
+    .feature-list { margin-top: 20px; display: grid; gap: 13px; }
+    .feature-list li { list-style: none; display: flex; gap: 12px; color: var(--ink-soft); }
+    .feature-list li::before { content: "—"; color: var(--accent); font-weight: 800; }
+
+    .founder-tag {
+      display: inline-flex;
+      margin-bottom: 16px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-deep);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    /* ---------- "In numbers" (Spec Sheet layout) ---------- */
+    .facts-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      gap: 0;
+    }
+    .fact {
+      padding: 36px 24px;
+      border-right: 1px solid var(--line);
+    }
+    .fact:last-child { border-right: none; }
+    .fact-num {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: clamp(46px, 5vw, 64px);
+      line-height: 1;
+      color: var(--accent);
+      letter-spacing: -0.03em;
+    }
+    .fact-label { margin-top: 14px; font-size: 14px; color: var(--ink-soft); max-width: 22ch; }
+
+    /* ---------- Leaderboard / Founding table ---------- */
+    .board-grid {
+      display: grid;
+      grid-template-columns: .92fr 1.08fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .board-intro h2 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: clamp(32px, 4.6vw, 50px);
+      line-height: 1.04;
+      letter-spacing: -0.025em;
+      max-width: 16ch;
+    }
+    .board-intro p { margin-top: 16px; color: var(--ink-soft); font-size: 18px; max-width: 52ch; }
+    .board-how { margin-top: 22px; display: grid; gap: 12px; }
+    .board-how li {
+      list-style: none;
+      display: flex;
+      gap: 12px;
+      color: var(--ink-soft);
+      align-items: baseline;
+    }
+    .board-how li b {
+      color: var(--accent-deep);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .board-honest {
+      margin-top: 22px;
+      font-size: 14px;
+      color: var(--ink-mute);
+      border-left: 2px solid var(--line);
+      padding-left: 14px;
+    }
+
+    .board-card {
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .board-card-head {
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--line-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--cream-soft);
+    }
+    .board-card-head .title {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 20px;
+      letter-spacing: -0.01em;
+    }
+    .board-card-head .meta { font-size: 12px; color: var(--ink-mute); font-weight: 600; }
+
+    .board-rows { padding: 8px; }
+
+    .board-row {
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      gap: 14px;
+      align-items: center;
+      padding: 16px 14px;
+      border-radius: 16px;
+    }
+    .board-row + .board-row { margin-top: 4px; }
+
+    .rank {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 19px;
+      background: var(--cream);
+      color: var(--ink-soft);
+      border: 1px solid var(--line-soft);
+    }
+    .board-row.tier-1 .rank { background: var(--accent); color: #fff; border-color: transparent; }
+    .board-row.tier-2 .rank { background: var(--accent-soft); color: var(--accent-deep); border-color: transparent; }
+
+    .board-row .who strong {
+      display: block;
+      font-size: 15px;
+      color: var(--ink);
+    }
+    .board-row .who span { font-size: 13px; color: var(--ink-mute); }
+
+    .board-row .reward {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      text-align: right;
+      max-width: 16ch;
+    }
+
+    .board-you {
+      margin: 4px;
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 4px 12px rgba(194,85,42,0.08);
+      grid-template-columns: 44px 1fr auto;
+    }
+    .board-you .rank { background: #fff; color: var(--accent); border: 1px solid rgba(194,85,42,.35); }
+    .board-you.is-active { box-shadow: 0 6px 16px rgba(194,85,42,0.15); }
+
+    .board-cta {
+      padding: 18px 20px;
+      border-top: 1px solid var(--line-soft);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .board-cta .hint { font-size: 13px; color: var(--ink-mute); }
+
+    .referral {
+      margin-top: 6px;
+      display: none;
+      gap: 8px;
+      width: 100%;
+    }
+    .referral.show { display: flex; }
+    .referral input {
+      flex: 1;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      border-radius: 11px;
+      padding: 12px 14px;
+      font-size: 13px;
+      outline: none;
+    }
+    .referral button {
+      border: 1px solid var(--line);
+      background: var(--cream);
+      border-radius: 11px;
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background .18s ease;
+    }
+    .referral button:hover { background: var(--cream-soft); }
+
+    /* ---------- Founder + roadmap ---------- */
+    .roadmap-section h3 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 27px;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .timeline-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      border-left: 1px solid var(--line);
+      padding-left: 24px;
+      margin-top: 32px;
+      margin-left: 8px;
+    }
+    .timeline-card {
+      background: transparent;
+      border: none;
+      padding: 0;
+      position: relative;
+    }
+    .timeline-card::before {
+      content: "";
+      position: absolute;
+      left: -29px;
+      top: 4px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--paper);
+    }
+    .timeline-card .phase {
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .timeline-card h3 { font-family: var(--serif); font-weight: 500; font-size: 19px; letter-spacing: -0.01em; }
+    .timeline-card p { margin-top: 8px; color: var(--ink-soft); font-size: 15px; }
+
+    /* ---------- FAQ ---------- */
+    .faq-grid { grid-template-columns: repeat(2, 1fr); }
+    .faq-item {
+      border-top: 1px solid var(--line);
+      padding-top: 22px;
+    }
+    .faq-item h3 { font-family: var(--serif); font-weight: 500; font-size: 20px; letter-spacing: -0.01em; }
+    .faq-answer { margin-top: 12px; color: var(--ink-soft); }
+
+    /* ---------- Closing CTA ---------- */
+    .cta { padding: 24px 0 100px; }
+    .cta-box {
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      padding: 40px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 28px;
+      align-items: center;
+      background: var(--cream-soft);
+    }
+    .cta-box h3 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: clamp(26px, 3.2vw, 36px);
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+      max-width: 22ch;
+    }
+    .cta-box p { margin-top: 14px; color: var(--ink-soft); max-width: 52ch; }
+
+    /* ---------- Footer ---------- */
+    .foot { padding: 28px 0 60px; color: var(--ink-mute); font-size: 14px; }
+    .foot-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 26px;
+      border-top: 1px solid var(--line);
+    }
+
+    /* ---------- Motion ---------- */
+    .fade-up { opacity: 0; transform: translateY(22px); transition: opacity .6s ease, transform .6s ease; }
+    .fade-up.in { opacity: 1; transform: translateY(0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .fade-up { opacity: 1; transform: none; transition: none; }
+      .btn:hover { transform: none; }
+    }
+
+    @media (max-width: 1080px) {
+      .hero-grid, .features-grid, .cta-box, .section-head, .board-grid {
+        grid-template-columns: 1fr;
+      }
+      .facts-grid { grid-template-columns: repeat(2, 1fr); border-bottom: none; }
+      .fact { border-bottom: 1px solid var(--ink); }
+      .fact:nth-child(2n) { border-right: none; }
+      .steps-grid { grid-template-columns: 1fr; }
+      .faq-grid { grid-template-columns: 1fr; }
+      .mini-proof { white-space: normal; }
+      .section-head { align-items: start; }
+    }
+
+    @media (max-width: 760px) {
+      .nav-links { display: none; }
+      .nav-actions .btn-secondary { display: none; }
+      .hero { padding-top: 52px; }
+      .signup-row { grid-template-columns: 1fr; }
+      .hero-visual { min-height: auto; }
+      .phone { width: 100%; }
+      .facts-grid { grid-template-columns: 1fr; }
+      .fact { border-right: none; padding: 28px 20px; }
+      .board-row .reward { display: none; }
+      .cta-box { padding: 28px; }
+      .foot-inner { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="#" class="brand" aria-label="SousCheff home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>SousCheff</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#how-it-works">How it works</a>
+        <a href="#why-now">Why now</a>
+        <a href="#founding-table">Founding table</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn-secondary" href="#founding-table">The founding table</a>
+        <a class="btn btn-primary" href="#signup">Join waitlist</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="fade-up in">
+          <span class="pill-status">Waitlist open · private beta planned for Q3 2026</span>
+
+          <h1>Stop letting good groceries <span class="ital">go bad</span>.</h1>
+
+          <p class="lede">
+            The average family throws out $1,500 of food a year.<br/>
+            SousCheff is the pantry tracker that helps you eat what you bought before it goes bad.
+          </p>
+
+          <div class="persona-block">
+            <span class="chip">For busy households</span>
+            <span class="chip">Built for real kitchens</span>
+            <span class="chip">Less waste, less "what do we even eat?"</span>
+          </div>
+
+          <form class="signup" id="signup" novalidate>
+            <div class="signup-row">
+              <input
+                type="email"
+                name="email"
+                placeholder="Your email address"
+                aria-label="Email address"
+                autocomplete="email"
+                required
+              />
+              <button class="btn btn-primary" type="submit">Join the waitlist</button>
+            </div>
+            <p class="signup-note">
+              No spam. Unsubscribe anytime. <a href="#" style="text-decoration: underline; text-underline-offset: 2px;">Privacy Policy</a>
+            </p>
+            <p class="signup-feedback" role="status" aria-live="polite"></p>
+
+            <div class="referral" id="referral" aria-live="polite">
+              <input id="referral-link" type="text" readonly aria-label="Your invite link" />
+              <button type="button" id="referral-copy">Copy</button>
+            </div>
+          </form>
+
+          <div class="hero-meta">
+            <span>One photo to start</span>
+            <span>Made to cut weekly waste</span>
+            <span>Honest about what v1 can't do yet</span>
+          </div>
+        </div>
+
+        <div class="hero-visual fade-up in">
+          <div class="visual-orb" aria-hidden="true"></div>
+
+          <div class="phone" aria-label="SousCheff app preview" role="img">
+            <div class="phone-top"><div class="phone-notch"></div></div>
+
+            <div class="app-screen">
+              <div class="screen-header">
+                <div>
+                  <div class="eyebrow">SousCheff preview</div>
+                  <h2 class="screen-title">Your kitchen, minus the chaos.</h2>
+                </div>
+                <div class="streak">
+                  <strong>4</strong>
+                  items to use soon
+                </div>
+              </div>
+
+              <div class="camera-card">
+                <div class="camera-window">
+                  <div class="shelf one"></div>
+                  <div class="shelf two"></div>
+                  <div class="shelf three"></div>
+
+                  <div class="food-dot f1"></div>
+                  <div class="food-dot f2"></div>
+                  <div class="food-dot f3"></div>
+                  <div class="food-dot f4"></div>
+                  <div class="food-dot f5"></div>
+
+                  <div class="scan-tag t1">Spotted: yogurt, spinach, milk</div>
+                  <div class="scan-tag t2">Works best with clear lighting</div>
+                  <div class="scan-tag t3">Use soon: spinach</div>
+                </div>
+                <div class="camera-caption">
+                  <span>Snap your fridge or pantry</span>
+                  <span>Confirm anything unsure with one tap</span>
+                </div>
+              </div>
+
+              <div class="summary-card">
+                <div class="summary-top">
+                  <div>
+                    <strong>Use these first</strong>
+                    <span>What needs attention this week</span>
+                  </div>
+                  <span class="tag-soft">Today</span>
+                </div>
+
+                <div class="risk-list">
+                  <div class="risk-item">
+                    <div class="left">
+                      <strong>Spinach</strong>
+                      <span>Best used today</span>
+                    </div>
+                    <span class="risk-badge risk-high">Use now</span>
+                  </div>
+
+                  <div class="risk-item">
+                    <div class="left">
+                      <strong>Greek yogurt</strong>
+                      <span>About 2 days left</span>
+                    </div>
+                    <span class="risk-badge risk-med">Soon</span>
+                  </div>
+
+                  <div class="risk-item">
+                    <div class="left">
+                      <strong>Tortillas</strong>
+                      <span>Still fine this week</span>
+                    </div>
+                    <span class="risk-badge risk-good">Okay</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="recipe-card">
+                <h3>One idea for tonight</h3>
+                <div class="recipe-pill-row">
+                  <span class="recipe-pill">Uses what you have</span>
+                  <span class="recipe-pill">Low effort</span>
+                  <span class="recipe-pill">Kid-friendly</span>
+                </div>
+
+                <div class="recipe-main">
+                  <div>
+                    <strong>Cheesy spinach quesadillas</strong>
+                    <span>Uses spinach, tortillas, yogurt sauce</span>
+                  </div>
+                  <span class="recipe-time">18 min</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="section section-divider fade-up" id="how-it-works">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">How it works</div>
+            <h2 class="section-title">Snap. See. Eat.</h2>
+            <p class="section-copy">
+              Simple on purpose: show SousCheff what's in your kitchen, see what needs using first,
+              and get a meal idea before anything turns.
+            </p>
+          </div>
+          <div class="mini-proof">A real workflow, not a wall of features</div>
+        </div>
+
+        <div class="steps-grid">
+          <article class="mini-card">
+            <div class="step-num">Step 01</div>
+            <h3>Snap</h3>
+            <p>
+              Take one photo of your fridge. Just open the app and snap. You don't need to organize anything.
+            </p>
+            <div class="mini-visual snap">
+              <div class="ui-viewfinder">
+                <div class="ui-viewfinder-tr"></div>
+                <div class="ui-viewfinder-bl"></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="mini-card">
+            <div class="step-num">Step 02</div>
+            <h3>See</h3>
+            <p>
+              SousCheff reads what's in there. It picks up labels, expiration dates, and what's already starting to wilt.
+            </p>
+            <div class="mini-visual see">
+              <div class="ui-pill risk-high">Spinach <span>Today</span></div>
+              <div class="ui-pill risk-med">Yogurt <span>2 days</span></div>
+            </div>
+          </article>
+
+          <article class="mini-card">
+            <div class="step-num">Step 03</div>
+            <h3>Eat</h3>
+            <p>
+              You get a heads-up before things die. A small notification: "your strawberries have 2 days left." Eat them before you forget.
+            </p>
+            <div class="mini-visual eat">
+              <div class="ui-recipe">
+                <div class="ui-recipe-title"></div>
+                <div class="ui-recipe-lines">
+                  <div class="ui-recipe-line"></div>
+                  <div class="ui-recipe-line"></div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHY NOW -->
+    <section class="section section-divider fade-up" id="why-now">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">Why it matters</div>
+            <h2 class="section-title">Most food waste isn't dramatic. It just quietly piles up.</h2>
+            <p class="section-copy">
+              The spinach you forgot. The yogurt at the back. The second bag of groceries you bought
+              because you couldn't remember what was already home.
+            </p>
+          </div>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <h3>What it's actually for</h3>
+            <p>
+              SousCheff is built to chip away at everyday waste before it turns into money in the trash —
+              and to make the nightly dinner decision less of a thing.
+            </p>
+            <ul class="feature-list">
+              <li>Less wasted food and fewer accidental duplicate buys.</li>
+              <li>A clearer weekly sense of what to use first.</li>
+              <li>Meal ideas that start with your real kitchen, not a fantasy pantry.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card">
+            <h3>The hard part isn't the idea. It's the upkeep.</h3>
+            <p>
+              Most pantry apps quietly die because they become another chore. So the whole design
+              is aimed at one question: does this still feel worth it in week three?
+            </p>
+            <ul class="feature-list">
+              <li>Start with one photo, then confirm only what's unclear.</li>
+              <li>Short weekly nudges, not full inventory bookkeeping.</li>
+              <li>Built for busy households, not spreadsheet people.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- IN NUMBERS (conceptual) -->
+    <section class="section section-divider fade-up">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">The shape of it</div>
+            <h2 class="section-title">A tighter loop than "just remember better."</h2>
+            <p class="section-copy">
+              Not a guilt machine. The goal is to make the next useful move obvious.
+            </p>
+          </div>
+        </div>
+
+        <div class="facts-grid">
+          <article class="fact">
+            <div class="fact-num">1</div>
+            <p class="fact-label">photo of the fridge or pantry to get going</p>
+          </article>
+          <article class="fact">
+            <div class="fact-num">3</div>
+            <p class="fact-label">moments: track what's there, flag what's next, cook what fits</p>
+          </article>
+          <article class="fact">
+            <div class="fact-num">0</div>
+            <p class="fact-label">long setup, no perfect organization required</p>
+          </article>
+          <article class="fact">
+            <div class="fact-num">v1</div>
+            <p class="fact-label">focused on trust and clarity over feature count</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOUNDING TABLE (leaderboard) -->
+    <section class="section section-divider fade-up" id="founding-table">
+      <div class="container">
+        <div class="board-grid">
+          <div class="board-intro">
+            <div class="section-kicker">The founding table</div>
+            <h2>Early members get a seat — and the earliest ones get the best one.</h2>
+            <p>
+              The waitlist isn't just a queue. It's a small founding group that helps shape v1.
+              Where you sit on the table decides how early you get in, and refer a friend and you move up.
+            </p>
+
+            <ul class="board-how">
+              <li><b>1.</b> Join with your email — it's free and takes a second.</li>
+              <li><b>2.</b> You get a spot on the table and a personal invite link.</li>
+              <li><b>3.</b> Each friend who joins through your link moves you up.</li>
+            </ul>
+
+            <p class="board-honest">
+              Being honest: it's early, so the table is still small. There are no fake names or
+              inflated numbers here — the rows below show how seats and perks are tiered, and your
+              real spot appears the moment you join.
+            </p>
+          </div>
+
+          <div class="board-card" aria-label="Founding table — how seats are tiered">
+            <div class="board-card-head">
+              <span class="title">The founding table</span>
+              <span class="meta">Climb by referring friends</span>
+            </div>
+
+            <div class="board-rows">
+              <div class="board-row tier-1">
+                <div class="rank">1</div>
+                <div class="who">
+                  <strong>First seats</strong>
+                  <span>Top of the table</span>
+                </div>
+                <div class="reward">First beta invites + founding-taster status</div>
+              </div>
+
+              <div class="board-row tier-2">
+                <div class="rank">2</div>
+                <div class="who">
+                  <strong>Next seats</strong>
+                  <span>Strong referrers</span>
+                </div>
+                <div class="reward">Second wave of invites, early</div>
+              </div>
+
+              <div class="board-row">
+                <div class="rank">3</div>
+                <div class="who">
+                  <strong>The rest of the table</strong>
+                  <span>Everyone on the list</span>
+                </div>
+                <div class="reward">Access before public launch + updates</div>
+              </div>
+
+              <div class="board-row board-you" id="board-you">
+                <div class="rank" id="board-you-rank">·</div>
+                <div class="who">
+                  <strong id="board-you-title">Your seat is open</strong>
+                  <span id="board-you-sub">Join above to take it</span>
+                </div>
+                <div class="reward" id="board-you-reward">Reserved for you</div>
+              </div>
+            </div>
+
+            <div class="board-cta">
+              <span class="hint">No spam, no cost to join — just an early seat while it's being built.</span>
+              <a class="btn btn-primary" href="#signup">Take a seat</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOUNDER + ROADMAP -->
+    <section class="section section-divider fade-up" id="founder">
+      <div class="container features-grid">
+        <article class="story-card">
+          <span class="founder-tag">From the maker</span>
+          <h3>I'm Gabriel. I'm 17, in DeSoto, Texas.</h3>
+          <p>
+            My family buys groceries every week and around $1,500 of it ends up in the trash every year. Not because we don't care. Nobody knows what's in the fridge until it's already gone bad. We just couldn't see what we had.
+          </p>
+          <p>
+            SousCheff fixes that. One photo of your fridge tells you what's there, what's about to spoil, and what to eat first. That's it.
+          </p>
+          <p class="ital" style="margin-top: 20px; font-family: var(--serif); font-size: 22px; color: var(--accent-deep);">— Gabriel</p>
+        </article>
+
+        <div class="roadmap-section" id="roadmap">
+          <span class="founder-tag">Where things stand</span>
+          <h3>I'm building this after school.</h3>
+          <p>
+            SousCheff isn't a massive company. It's a real project being built every day. Here is exactly where things are at right now.
+          </p>
+
+          <div class="timeline-grid">
+            <div class="timeline-card">
+              <div class="phase">Status</div>
+              <h3>Still building.</h3>
+              <p>SousCheff isn't live yet. I'm working on it every day after school. If you have questions or want to talk, email me: <a href="mailto:souscheff.official@gmail.com" style="text-decoration: underline; text-underline-offset: 2px; color: var(--ink);">souscheff.official@gmail.com</a></p>
+            </div>
+            <div class="timeline-card">
+              <div class="phase">Updates</div>
+              <h3>Building in public.</h3>
+              <p>I'm posting progress updates on Instagram. No roadmap, no timeline promises. Just real updates when there's something to share.</p>
+            </div>
+            <div class="timeline-card">
+              <div class="phase">Launch</div>
+              <h3>You'll know when it's ready.</h3>
+              <p>One email when SousCheff launches. That's it. No spam, no weekly updates, no marketing emails. Just a heads-up when you can actually use it.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section section-divider fade-up" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">FAQ</div>
+            <h2 class="section-title">The honest questions, answered honestly.</h2>
+            <p class="section-copy">
+              This part matters more than any hype. It's where skepticism gets a straight answer.
+            </p>
+          </div>
+        </div>
+
+        <div class="faq-grid">
+          <article class="faq-item">
+            <h3>Is the app live right now?</h3>
+            <p class="faq-answer">
+              Not yet. SousCheff is at the waitlist stage, with a private beta planned before any broader access.
+            </p>
+          </article>
+
+          <article class="faq-item">
+            <h3>Does the photo recognition work perfectly?</h3>
+            <p class="faq-answer">
+              No, and I won't pretend it does. The aim is to make it useful enough to save real effort —
+              with a quick confirm tap when it's unsure, not magic.
+            </p>
+          </article>
+
+          <article class="faq-item">
+            <h3>Will I have to re-enter everything constantly?</h3>
+            <p class="faq-answer">
+              That's exactly the failure mode I'm designing against: quick updates, light confirmation,
+              and a weekly rhythm that doesn't feel like a second job.
+            </p>
+          </article>
+
+          <article class="faq-item">
+            <h3>How does the founding table work?</h3>
+            <p class="faq-answer">
+              Join the waitlist and you get a seat plus an invite link. Friends who join through your link
+              move you up, and higher seats get the earliest beta invites. It's a real perk, not a gimmick.
+            </p>
+          </article>
+
+          <article class="faq-item">
+            <h3>What does joining cost?</h3>
+            <p class="faq-answer">
+              Nothing. The waitlist is free and early members won't be charged to try v1. I'll be upfront
+              about pricing well before anything changes.
+            </p>
+          </article>
+
+          <article class="faq-item">
+            <h3>What happens with my email?</h3>
+            <p class="faq-answer">
+              It's only used to update you about early access and occasionally ask for feedback.
+              No reselling, no spam, unsubscribe anytime.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLOSING CTA -->
+    <section class="cta fade-up">
+      <div class="container">
+        <div class="cta-box">
+          <div>
+            <div class="section-kicker">Pull up a chair</div>
+            <h3>Help shape a tool that uses food up before it goes to waste.</h3>
+            <p>
+              Add your email, take a seat at the founding table, and you'll be among the first invited
+              into private beta. No pressure, no spam — just an early seat while it's still being built.
+            </p>
+          </div>
+          <a class="btn btn-primary" href="#signup">Join the waitlist</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="container">
+      <div class="foot-inner">
+        <div class="brand" aria-label="SousCheff">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>SousCheff</span>
+        </div>
+        <span>© <span id="year"></span> SousCheff · Built for real kitchens.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Footer year
+      var yearEl = document.getElementById("year");
+      if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+      // Scroll-reveal for .fade-up elements
+      var revealEls = document.querySelectorAll(".fade-up:not(.in)");
+      if ("IntersectionObserver" in window && revealEls.length) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("in");
+              io.unobserve(entry.target);
+            }
+          });
+        }, { rootMargin: "0px 0px -10% 0px", threshold: 0.08 });
+        revealEls.forEach(function (el) { io.observe(el); });
+      } else {
+        revealEls.forEach(function (el) { el.classList.add("in"); });
+      }
+
+      // ----- Waitlist flow (protected) + founding-table activation -----
+      var form = document.getElementById("signup");
+      if (!form) return;
+
+      var input = form.querySelector("input[type='email']");
+      var feedback = form.querySelector(".signup-feedback");
+      var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+      // Founding-table "your seat" elements (presentation only)
+      var youRow = document.getElementById("board-you");
+      var youRank = document.getElementById("board-you-rank");
+      var youTitle = document.getElementById("board-you-title");
+      var youSub = document.getElementById("board-you-sub");
+      var youReward = document.getElementById("board-you-reward");
+
+      var referral = document.getElementById("referral");
+      var referralLink = document.getElementById("referral-link");
+      var referralCopy = document.getElementById("referral-copy");
+
+      function getRefCode() {
+        var code = "";
+        try { code = localStorage.getItem("souscheff_ref") || ""; } catch (e) {}
+        if (!code) {
+          code = Math.random().toString(36).slice(2, 8).toUpperCase();
+          try { localStorage.setItem("souscheff_ref", code); } catch (e) {}
+        }
+        return code;
+      }
+
+      function activateSeat() {
+        var code = getRefCode();
+        var link = location.origin + location.pathname + "?ref=" + code;
+
+        if (youRow) {
+          youRow.classList.add("is-active");
+          if (youRank) youRank.textContent = "★";
+          if (youTitle) youTitle.textContent = "You're at the table";
+          if (youSub) youSub.textContent = "Share your link to move up";
+          if (youReward) youReward.textContent = "Seat reserved — keep climbing";
+        }
+        if (referral && referralLink) {
+          referralLink.value = link;
+          referral.classList.add("show");
+        }
+      }
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var value = (input.value || "").trim();
+
+        if (!emailRe.test(value)) {
+          input.classList.add("invalid");
+          feedback.textContent = "Please enter a valid email address.";
+          feedback.className = "signup-feedback err";
+          input.focus();
+          return;
+        }
+
+        input.classList.remove("invalid");
+
+        try {
+          var list = JSON.parse(localStorage.getItem("souscheff_waitlist") || "[]");
+          if (list.indexOf(value) === -1) list.push(value);
+          localStorage.setItem("souscheff_waitlist", JSON.stringify(list));
+        } catch (err) { /* storage may be unavailable; continue */ }
+
+        form.classList.add("is-success");
+        feedback.textContent = "You're in. Check your seat at the founding table below — share your link to climb.";
+        feedback.className = "signup-feedback ok";
+
+        activateSeat();
+      });
+
+      input.addEventListener("input", function () {
+        if (input.classList.contains("invalid")) {
+          input.classList.remove("invalid");
+          feedback.textContent = "";
+          feedback.className = "signup-feedback";
+        }
+      });
+
+      if (referralCopy && referralLink) {
+        referralCopy.addEventListener("click", function () {
+          referralLink.select();
+          var done = function () {
+            referralCopy.textContent = "Copied";
+            setTimeout(function () { referralCopy.textContent = "Copy"; }, 1800);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(referralLink.value).then(done, function () {
+              try { document.execCommand("copy"); done(); } catch (e) {}
+            });
+          } else {
+            try { document.execCommand("copy"); done(); } catch (e) {}
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
